@@ -1,0 +1,265 @@
+<!--
+===============================================================================
+PARTITION 9: FRONTEND APPLICATION SHELL & SPLIT-SCREEN WORKSPACE (HTML5)
+===============================================================================
+Professional Description:
+    This Single-Page Application (SPA) shell provides an institutional
+    document management portal inspired by modern university archive workflows.
+    It exposes four role-aware workspaces:
+      1. Archive & Smart Search: Multi-facet filtering, flexible date search
+         (`2025-08-14`, `14/08/2025`, `August 2025`), highlighted OCR snippets,
+         and 1-click CSV export.
+      2. Batch Upload & OCR Queue: Drag-and-drop multi-format ingestion
+         (PDF, PNG, JPG, TIFF, WEBP) with duplicate-hash warnings and optional
+         AI Vision OCR key input.
+      3. Split-Screen Viewer & Version Inspector: Side-by-side scan preview
+         with Zoom/Rotate controls, inline metadata editing, v1/v2 version
+         switching, connected records graph, and Admin-only permanent delete.
+      4. Blockchain Audit Trail Explorer: Visual hash-chained ledger showing
+         every upload, OCR run, `old -> new` field diff, and deletion with
+         1-click cryptographic integrity verification and CSV export.
+===============================================================================
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartDocChain — University Document Archive & Blockchain Audit</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <!-- LOGIN OVERLAY -->
+  <div id="login-view" class="login-backdrop">
+    <div class="login-card">
+      <div class="brand-badge">SmartDocChain v2.0</div>
+      <h1>University Smart Document Portal</h1>
+      <p class="subtitle">Offline OCR • ML Auto-Sorting • Knowledge Graph • Blockchain Audit Trail</p>
+
+      <form id="login-form" class="login-form">
+        <label>Username
+          <input type="text" id="login-username" placeholder="e.g. admin" required />
+        </label>
+        <label>Password
+          <input type="password" id="login-password" placeholder="Password" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        <div id="login-error" class="error-banner hidden"></div>
+      </form>
+
+      <div class="demo-roles">
+        <div class="demo-roles-title">Quick Demo Role Login (5 RBAC Roles)</div>
+        <div class="demo-role-grid">
+          <button type="button" class="role-chip" data-user="admin" data-pass="admin123">
+            <strong>Admin</strong><span>Full Access + Delete</span>
+          </button>
+          <button type="button" class="role-chip" data-user="faculty" data-pass="faculty123">
+            <strong>Faculty</strong><span>Prof. Nidra Vaidya</span>
+          </button>
+          <button type="button" class="role-chip" data-user="staff" data-pass="staff123">
+            <strong>Staff</strong><span>Upload &amp; Curate</span>
+          </button>
+          <button type="button" class="role-chip" data-user="viewer" data-pass="viewer123">
+            <strong>Viewer</strong><span>Read-Only Archive</span>
+          </button>
+          <button type="button" class="role-chip role-student" data-user="student" data-pass="student123">
+            <strong>Student</strong><span>Roll: SYN-BT-001 (Privacy Locked)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PORTAL SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="logo-dot"></span>
+        <span class="logo-text">SmartDocChain</span>
+        <nav class="nav-tabs">
+          <button class="nav-tab active" data-tab="archive">Archive &amp; Search</button>
+          <button class="nav-tab" data-tab="upload" id="nav-upload">Batch Upload &amp; OCR</button>
+          <button class="nav-tab" data-tab="blockchain" id="nav-blockchain">Blockchain Audit</button>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <div id="user-pill" class="user-pill"></div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- KPI STRIP -->
+    <section class="kpi-strip" id="kpi-strip">
+      <div class="kpi-card">
+        <span class="kpi-label">Active Documents</span>
+        <strong class="kpi-value" id="kpi-total">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Needs Review</span>
+        <strong class="kpi-value warn" id="kpi-review">0</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Connected Links</span>
+        <strong class="kpi-value" id="kpi-links">0</strong>
+      </div>
+      <div class="kpi-card" id="kpi-chain-card">
+        <span class="kpi-label">Blockchain Ledger</span>
+        <strong class="kpi-value ok" id="kpi-chain">Verified</strong>
+      </div>
+    </section>
+
+    <!-- TAB 1: ARCHIVE & SMART SEARCH -->
+    <main id="tab-archive" class="workspace-section">
+      <div class="search-toolbar">
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Search text, Roll No (SYN-BT-001), or flexible dates (01/09/2024, September 2024, 2024-09-01)..."
+        />
+        <select id="filter-group" class="select-input">
+          <option value="">All Groups</option>
+          <option value="Faculty">Faculty</option>
+          <option value="Department">Department</option>
+          <option value="Students">Students</option>
+        </select>
+        <select id="filter-category" class="select-input">
+          <option value="">All Categories</option>
+        </select>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="filter-review" /> Needs Review
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="filter-archived" /> Show Archived
+        </label>
+        <button id="search-btn" class="btn btn-primary">Search</button>
+        <button id="export-csv-btn" class="btn btn-secondary">Export CSV</button>
+      </div>
+
+      <div id="student-privacy-banner" class="privacy-banner hidden">
+        Student Privacy Mode Active: You can only view your permitted Internship, Scholarship, Project, and MBA records. Confidential UFM, Faculty, Department, and Blockchain Audit records are strictly blocked.
+      </div>
+
+      <div id="results-meta" class="results-meta"></div>
+      <div id="documents-list" class="documents-grid"></div>
+    </main>
+
+    <!-- TAB 2: BATCH UPLOAD & OCR -->
+    <main id="tab-upload" class="workspace-section hidden">
+      <div class="upload-panel">
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-icon">📄</div>
+          <h2>Drag &amp; Drop Scanned PDFs or Images</h2>
+          <p>Supports multi-page PDF, PNG, JPG, TIFF, WEBP • Offline Tesseract OCR + ML Auto-Classification</p>
+          <input type="file" id="file-input" multiple accept=".pdf,.png,.jpg,.jpeg,.tiff,.tif,.webp" hidden />
+          <button type="button" id="browse-files-btn" class="btn btn-primary">Select Files</button>
+        </div>
+
+        <div class="vision-key-box">
+          <label>Optional AI Vision OCR Key (Gemini — leave blank for 100% offline Tesseract OCR)
+            <input type="password" id="ai-vision-key" placeholder="Optional API key..." />
+          </label>
+        </div>
+
+        <div id="upload-queue" class="upload-queue"></div>
+        <button id="start-upload-btn" class="btn btn-primary hidden">Run OCR, ML Classification &amp; Seal to Blockchain</button>
+        <div id="upload-results" class="upload-results"></div>
+      </div>
+    </main>
+
+    <!-- TAB 3: BLOCKCHAIN AUDIT TRAIL -->
+    <main id="tab-blockchain" class="workspace-section hidden">
+      <div class="chain-header">
+        <div>
+          <h2>Immutable Blockchain Audit Ledger</h2>
+          <p class="muted">Every upload, OCR run, metadata field diff, version update, archive, and deletion is SHA-256 hash-chained.</p>
+        </div>
+        <div class="chain-actions">
+          <button id="verify-chain-btn" class="btn btn-primary">Verify Chain Integrity</button>
+          <button id="export-audit-csv-btn" class="btn btn-secondary">Export Audit CSV</button>
+        </div>
+      </div>
+      <div id="chain-verify-banner" class="verify-banner hidden"></div>
+      <div id="blockchain-list" class="blockchain-list"></div>
+    </main>
+  </div>
+
+  <!-- SPLIT-SCREEN DOCUMENT VIEWER & INLINE EDITOR MODAL -->
+  <div id="viewer-modal" class="modal-backdrop hidden">
+    <div class="split-modal">
+      <div class="split-header">
+        <div>
+          <h3 id="viewer-title">Document Title</h3>
+          <div id="viewer-badges" class="badge-row"></div>
+        </div>
+        <div class="viewer-controls">
+          <button id="zoom-out-btn" class="btn btn-ghost btn-sm">Zoom −</button>
+          <button id="zoom-in-btn" class="btn btn-ghost btn-sm">Zoom +</button>
+          <button id="rotate-btn" class="btn btn-ghost btn-sm">Rotate 90°</button>
+          <select id="version-select" class="select-input select-sm"></select>
+          <button id="close-viewer-btn" class="btn btn-ghost btn-sm">✕ Close</button>
+        </div>
+      </div>
+
+      <div class="split-body">
+        <!-- LEFT PANE: SCAN PREVIEW -->
+        <div class="preview-pane">
+          <div id="preview-canvas" class="preview-canvas">
+            <img id="preview-img" alt="Document Scan Preview" />
+          </div>
+        </div>
+
+        <!-- RIGHT PANE: INLINE METADATA + VERSIONS + GRAPH + AUDIT TIMELINE -->
+        <div class="inspector-pane">
+          <form id="metadata-form" class="meta-form">
+            <h4>Extracted Metadata (Inline Edit)</h4>
+            <div class="form-grid">
+              <label>Title <input type="text" name="title" /></label>
+              <label>Category <select name="category_id" id="edit-category"></select></label>
+              <label>Document Date (YYYY-MM-DD) <input type="text" name="doc_date" /></label>
+              <label>Faculty Name <input type="text" name="faculty_name" /></label>
+              <label>Faculty ID <input type="text" name="faculty_id" /></label>
+              <label>Student Name <input type="text" name="student_name" /></label>
+              <label>Student Roll No. <input type="text" name="roll_no" /></label>
+              <label>Project Ref <input type="text" name="project_ref" /></label>
+              <label>Grant Ref <input type="text" name="grant_ref" /></label>
+              <label>Reference No. <input type="text" name="reference_no" /></label>
+              <label>Amount (INR) <input type="text" name="amount_inr" /></label>
+              <label>Department <input type="text" name="department" /></label>
+            </div>
+            <label class="checkbox-inline">
+              <input type="checkbox" name="needs_review" /> Flagged as Needs Review
+            </label>
+            <div class="action-bar" id="editor-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Save Changes (Seal Block)</button>
+              <button type="button" id="archive-toggle-btn" class="btn btn-secondary btn-sm">Archive</button>
+              <button type="button" id="delete-doc-btn" class="btn btn-danger btn-sm hidden">Admin Permanent Delete</button>
+            </div>
+          </form>
+
+          <div class="inspector-block" id="upload-version-box">
+            <h4>Upload New Scan Version (Preserves History)</h4>
+            <div class="version-upload-row">
+              <input type="file" id="new-version-file" accept=".pdf,.png,.jpg,.jpeg,.tiff,.tif,.webp" />
+              <input type="text" id="new-version-notes" placeholder="Revision notes (e.g. clearer scan)" />
+              <button type="button" id="upload-version-btn" class="btn btn-secondary btn-sm">Upload vNext</button>
+            </div>
+          </div>
+
+          <div class="inspector-block">
+            <h4>Connected Records (Knowledge Graph)</h4>
+            <div id="related-docs-list" class="related-list"></div>
+          </div>
+
+          <div class="inspector-block" id="doc-timeline-box">
+            <h4>Blockchain Edit Timeline (Field Diffs)</h4>
+            <div id="doc-timeline-list" class="timeline-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
