@@ -1,8 +1,10 @@
-# SmartDocChain — University Smart Document Management Portal
+# SmartDocChain
 
-An intelligent full-stack web portal that transforms raw scanned college papers into an organized, searchable, knowledge-graph-connected, privacy-safe digital archive backed by **Offline OCR**, **ML Auto-Classification**, and a **SHA-256 Hash-Chained Blockchain Audit Ledger**.
+SmartDocChain helps university staff find scanned records without opening each file. It extracts text offline with OCR, classifies documents by type and records changes in a hash-linked audit log.
 
-## Quickstart (One Command)
+## Run locally
+
+Start at the repository root with a Python virtual environment active.
 
 ```bash
 cd backend
@@ -12,7 +14,10 @@ uvicorn app.main:app --reload --port 8000
 
 Open **http://localhost:8000** in your browser.
 
-### Default Demo Accounts (5 RBAC Roles)
+## Try the demo
+
+Sign in as staff to upload a sample document. Search for a phrase from the scan, then switch to the viewer account to compare permissions. Use synthetic records and keep the default accounts local.
+
 | Role | Username | Password | Access Scope |
 | :--- | :--- | :--- | :--- |
 | **Admin** | `admin` | `admin123` | Full access + permanent delete + blockchain verification |
@@ -21,14 +26,17 @@ Open **http://localhost:8000** in your browser.
 | **Viewer** | `viewer` | `viewer123` | Read-only archive + CSV export |
 | **Student** | `student` | `student123` | Roll `SYN-BT-001` — only own Internship/Scholarship/Project/MBA docs; UFM, Faculty, Dept, & Audit strictly blocked |
 
-## Train ML Classifier on Your Dataset
+## Train the classifier (optional)
+
+Run the following commands from the repository root in a second terminal with the same environment active. Replace the ZIP path with your dataset path.
 
 ```bash
 python3 backend/scripts/train_classifier.py --zip /path/to/dataset.zip --per-class 4
 ```
 
-## Run Automated Must-Pass Demo Tests
+## Run the demo tests
 
 ```bash
 python3 -m unittest backend/tests/test_must_pass_demo.py
 ```
+
